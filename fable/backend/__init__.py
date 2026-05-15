@@ -1,3 +1,3 @@
-from fable.backend.c_generator import generate_c
+from fable.backend.python_generator import generate_python
 
-__all__ = ["generate_c"]
+__all__ = ["generate_python"]

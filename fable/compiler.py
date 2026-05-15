@@ -1,10 +1,10 @@
-import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
 
-from fable.backend.c_generator import generate_c
+from fable.backend.python_generator import generate_python
 from fable.ir.schema import Program
 from fable.ir.validator import validate_program
 from fable.parser.base import Parser
@@ -12,12 +12,19 @@ from fable.parser.llm_parser import LlmParser
 
 
 @dataclass(frozen=True)
-class CompileResult:
-    executable_path: Path
-    c_path: Path
+class BuildResult:
+    python_path: Path
     log_path: Path
     logs: List[str]
     warnings: List[str]
+
+
+@dataclass(frozen=True)
+class RunResult:
+    build: BuildResult
+    returncode: int
+    stdout: str
+    stderr: str
 
 
 class CompilerError(Exception):
@@ -45,9 +52,9 @@ def emit_ir(source_path: Path, output_path: Optional[Path] = None, parser: Optio
     return content
 
 
-def emit_c(source_path: Path, output_path: Optional[Path] = None, parser: Optional[Parser] = None) -> str:
+def emit_python(source_path: Path, output_path: Optional[Path] = None, parser: Optional[Parser] = None) -> str:
     result = parse_with_logs(source_path, parser)
-    content = generate_c(result.ir)
+    content = generate_python(result.ir)
     if output_path is not None:
         _write_text(output_path, content)
     return content
@@ -61,39 +68,44 @@ def emit_log(source_path: Path, output_path: Optional[Path] = None, parser: Opti
     return content
 
 
-def compile_source(source_path: Path, output_path: Path, parser: Optional[Parser] = None) -> CompileResult:
+def build_source(
+    source_path: Path,
+    output_path: Optional[Path] = None,
+    target: str = "python",
+    parser: Optional[Parser] = None,
+) -> BuildResult:
+    if target != "python":
+        raise CompilerError("native target is not implemented yet")
     result = parse_with_logs(source_path, parser)
-    executable_path = Path(output_path)
-    c_path = executable_path.with_suffix(".c")
-    log_path = executable_path.with_suffix(".log")
-    _write_text(c_path, generate_c(result.ir))
+    python_path = Path(output_path) if output_path is not None else Path("build") / f"{Path(source_path).stem}.py"
+    log_path = python_path.with_suffix(".log")
+    _write_text(python_path, generate_python(result.ir))
     _write_text(log_path, "\n".join(result.logs) + "\n")
-    compiler = _find_c_compiler()
-    executable_path.parent.mkdir(parents=True, exist_ok=True)
+    return BuildResult(python_path=python_path, log_path=log_path, logs=result.logs, warnings=result.warnings)
+
+
+def run_source(
+    source_path: Path,
+    parser: Optional[Parser] = None,
+    output_path: Optional[Path] = None,
+    input_text: Optional[str] = None,
+    capture_output: bool = False,
+) -> RunResult:
+    build = build_source(source_path, output_path=output_path, target="python", parser=parser)
     completed = subprocess.run(
-        [compiler, str(c_path), "-o", str(executable_path)],
+        [sys.executable, str(build.python_path)],
+        input=input_text,
         check=False,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stdout=subprocess.PIPE if capture_output else None,
+        stderr=subprocess.PIPE if capture_output else None,
         text=True,
     )
-    if completed.returncode != 0:
-        raise CompilerError(completed.stderr.strip() or "C compiler failed")
-    return CompileResult(
-        executable_path=executable_path,
-        c_path=c_path,
-        log_path=log_path,
-        logs=result.logs,
-        warnings=result.warnings,
+    return RunResult(
+        build=build,
+        returncode=completed.returncode,
+        stdout=completed.stdout or "",
+        stderr=completed.stderr or "",
     )
-
-
-def _find_c_compiler() -> str:
-    for name in ("cc", "clang", "gcc"):
-        path = shutil.which(name)
-        if path:
-            return path
-    raise CompilerError("no C compiler found")
 
 
 def _write_text(path: Path, content: str) -> None:
