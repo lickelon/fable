@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List
 
-from fable.config import FableConfig, default_config, default_model_dir, load_config, save_config
+from fable.config import FableConfig, default_config, default_model_dir, is_model_dir, load_config, save_config
 
 
 @dataclass(frozen=True)
@@ -55,8 +55,8 @@ def doctor() -> DoctorResult:
     lines.append(f"llm dependencies: {'ok' if deps_ok else 'missing'}")
     lines.append(f"config: {'ok' if config_file.exists() else 'missing'} ({config_file})")
     model_dir = config.model_path or default_model_dir()
-    lines.append(f"default model path: {'ok' if model_dir.exists() else 'missing'} ({model_dir})")
-    return DoctorResult(ok=deps_ok and config_file.exists() and model_dir.exists(), lines=lines)
+    lines.append(f"default model path: {'ok' if is_model_dir(model_dir) else 'missing'} ({model_dir})")
+    return DoctorResult(ok=deps_ok and config_file.exists() and is_model_dir(model_dir), lines=lines)
 
 
 def _build_config(model: str | None, model_path: Path | None) -> FableConfig:

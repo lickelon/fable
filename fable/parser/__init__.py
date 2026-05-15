@@ -1,6 +1,5 @@
 from fable.parser.base import ParseResult, Parser
 from fable.parser.llm_parser import LlmParser, LlmParserError, OllamaClient, TransformersClient
-from fable.parser.rule_parser import RuleParser
 
 __all__ = [
     "LlmParser",
@@ -9,5 +8,4 @@ __all__ = [
     "TransformersClient",
     "ParseResult",
     "Parser",
-    "RuleParser",
 ]

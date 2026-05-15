@@ -77,11 +77,15 @@ def resolve_default_model() -> Optional[str]:
     if os.environ.get("FABLE_MODEL"):
         return os.environ["FABLE_MODEL"]
     config = load_config()
-    if config.model_path is not None and config.model_path.exists():
+    if config.model_path is not None and is_model_dir(config.model_path):
         return str(config.model_path)
     if config.model:
         return config.model
     return None
+
+
+def is_model_dir(path: Path) -> bool:
+    return path.exists() and (path / "config.json").exists()
 
 
 def _string_or_default(value: Any, default: str) -> str:
