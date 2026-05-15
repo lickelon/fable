@@ -25,6 +25,18 @@ fable doctor
 
 `fable setup`은 기본 모델을 `~/.fable/models/default`에 저장하고 `~/.fable/config.json`을 만든다.
 
+인터랙티브하게 기본 실행 옵션을 설정한다.
+
+```bash
+fable config
+```
+
+현재 설정을 확인한다.
+
+```bash
+fable config --show
+```
+
 ## 실행
 
 Fable 파일을 Python으로 변환한 뒤 바로 실행한다.
@@ -53,7 +65,7 @@ fable emit-python examples/honest_scale/input.fable
 
 ## 기본 LLM
 
-기본 provider는 `transformers`이고 CPU에서 모델을 로드한다.
+기본 provider는 `transformers`이고 CPU에서 모델을 로드한다. 기본 모델 표기는 `default`이며, `fable config`에서 `tiny`, `default`, `stable` 중 선택할 수 있다.
 
 모델은 다음 순서로 결정된다.
 
@@ -61,6 +73,13 @@ fable emit-python examples/honest_scale/input.fable
 2. `--model`
 3. `FABLE_MODEL`
 4. `~/.fable/config.json`
+
+아래 옵션은 명령마다 매번 넘기지 않아도 `fable config`에 저장된 값을 기본값으로 사용한다.
+
+```text
+provider, model, model_path, endpoint, temperature, seed,
+max_new_tokens, threads, allow_download
+```
 
 Ollama provider도 보조로 사용할 수 있다.
 
