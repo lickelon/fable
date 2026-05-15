@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fable-compiler"
+version = "0.1.0"
+description = "Novel-style nondeterministic programming language compiler"
+requires-python = ">=3.10"
+dependencies = [
+  "torch",
+  "transformers",
+  "accelerate",
+]
+
+[project.scripts]
+fable = "fable.cli:main"
