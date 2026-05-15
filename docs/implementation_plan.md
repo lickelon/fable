@@ -49,7 +49,9 @@ IR 최상위 구조:
 
 - `input`
 - `assign`
+- `set`
 - `repeat`
+- `while`
 - `print`
 
 지원 expression:
@@ -58,6 +60,11 @@ IR 최상위 구조:
 - `var`
 - `binary`
 - `if`
+
+지원 binary op:
+
+- 산술: `add`, `sub`, `mul`, `mod`
+- 비교: `gte`, `gt`, `lte`, `lt`, `eq`, `ne`
 
 예:
 
@@ -89,31 +96,31 @@ IR 최상위 구조:
 바로 실행:
 
 ```bash
-fable run examples/input/honest_scale.fable
+fable run examples/honest_scale/input.fable
 ```
 
 Python 생성:
 
 ```bash
-fable build examples/input/honest_scale.fable --target python
+fable build examples/honest_scale/input.fable --target python
 ```
 
 IR 출력:
 
 ```bash
-fable emit-ir examples/input/honest_scale.fable
+fable emit-ir examples/honest_scale/input.fable
 ```
 
 Python 출력:
 
 ```bash
-fable emit-python examples/input/honest_scale.fable
+fable emit-python examples/honest_scale/input.fable
 ```
 
 Native packaging은 이후 작업이다.
 
 ```bash
-fable build examples/input/honest_scale.fable --target native
+fable build examples/honest_scale/input.fable --target native
 ```
 
 현재는 명시적으로 미구현 오류를 낸다.
@@ -126,7 +133,7 @@ fable build examples/input/honest_scale.fable --target native
 4. `build --target python` 구현
 5. `run` 구현
 6. LLM prompt를 일반 IR 기준으로 재작성
-7. `magic_box`, `honest_scale` 예제 갱신
+7. 생성 예제 세트 갱신
 8. C 백엔드 제거
 9. 테스트 갱신
 10. 문서 갱신
@@ -147,3 +154,5 @@ python3 -m unittest discover -s tests
 - fake LLM parser
 - setup/doctor
 - 빈 입력과 의미 없는 입력 처리 프롬프트
+- 생성 예제 전체의 IR -> Python 일치성
+- 생성 예제 전체의 stdin/stdout 실행 결과

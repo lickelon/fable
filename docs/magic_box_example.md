@@ -4,21 +4,22 @@
 
 ## 예제 입력
 
-- [examples/input/magic_box.fable](../examples/input/magic_box.fable)
+- [examples/magic_box/input.fable](../examples/magic_box/input.fable)
 
 ## 생성 산출물
 
 | 산출물 | 파일 |
 | --- | --- |
-| IR JSON | [examples/generated/magic_box.ir.json](../examples/generated/magic_box.ir.json) |
-| Python 코드 | [examples/generated/magic_box.py](../examples/generated/magic_box.py) |
-| 실행 출력 | [examples/generated/magic_box.output.txt](../examples/generated/magic_box.output.txt) |
-| 해석 로그 | [examples/generated/magic_box.log](../examples/generated/magic_box.log) |
+| IR JSON | [examples/magic_box/generated/ir.json](../examples/magic_box/generated/ir.json) |
+| Python 코드 | [examples/magic_box/generated/program.py](../examples/magic_box/generated/program.py) |
+| 실행 입력 | [examples/magic_box/generated/stdin.txt](../examples/magic_box/generated/stdin.txt) |
+| 실행 출력 | [examples/magic_box/generated/output.txt](../examples/magic_box/generated/output.txt) |
+| 해석 로그 | [examples/magic_box/generated/log.txt](../examples/magic_box/generated/log.txt) |
 
 ## 실행
 
 ```bash
-fable run examples/input/magic_box.fable
+fable run examples/magic_box/input.fable
 ```
 
 ## 기준 Python

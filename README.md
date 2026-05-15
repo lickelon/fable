@@ -30,25 +30,25 @@ fable doctor
 Fable 파일을 Python으로 변환한 뒤 바로 실행한다.
 
 ```bash
-fable run examples/input/honest_scale.fable
+fable run examples/honest_scale/input.fable
 ```
 
 Python 파일만 생성한다.
 
 ```bash
-fable build examples/input/honest_scale.fable --target python
+fable build examples/honest_scale/input.fable --target python
 ```
 
 IR을 확인한다.
 
 ```bash
-fable emit-ir examples/input/honest_scale.fable
+fable emit-ir examples/honest_scale/input.fable
 ```
 
 Python 코드를 표준 출력으로 확인한다.
 
 ```bash
-fable emit-python examples/input/honest_scale.fable
+fable emit-python examples/honest_scale/input.fable
 ```
 
 ## 기본 LLM
@@ -65,19 +65,37 @@ fable emit-python examples/input/honest_scale.fable
 Ollama provider도 보조로 사용할 수 있다.
 
 ```bash
-fable emit-ir examples/input/magic_box.fable \
+fable emit-ir examples/magic_box/input.fable \
   --provider ollama \
   --model <ollama-model>
 ```
 
 ## 예제
 
-- 입력: [examples/input/magic_box.fable](examples/input/magic_box.fable)
-- 입력: [examples/input/honest_scale.fable](examples/input/honest_scale.fable)
-- 생성 IR: [examples/generated/magic_box.ir.json](examples/generated/magic_box.ir.json)
-- 생성 Python: [examples/generated/magic_box.py](examples/generated/magic_box.py)
-- 생성 IR: [examples/generated/honest_scale.ir.json](examples/generated/honest_scale.ir.json)
-- 생성 Python: [examples/generated/honest_scale.py](examples/generated/honest_scale.py)
+예제는 [examples](examples)에 예제별 폴더로 정리되어 있다.
+
+각 예제는 같은 이름으로 다음 파일을 가진다.
+
+- `examples/<name>/input.fable`
+- `examples/<name>/generated/ir.json`
+- `examples/<name>/generated/program.py`
+- `examples/<name>/generated/stdin.txt`
+- `examples/<name>/generated/output.txt`
+- `examples/<name>/generated/log.txt`
+
+포함된 예제:
+
+- `magic_box`: 숫자 두 배, 문자열 두 번 반복, 반복 출력
+- `honest_scale`: 정수 비교, 조건 문자열, 반복 출력
+- `lost_key`: 정수 equality 조건
+- `talking_mirror`: 문자열 equality 조건과 중첩 분기
+- `stone_counter`: 반복문과 정수 누적
+- `smallest_apple`: 두 정수 비교와 최솟값 선택
+- `echo_cave`: 문자열과 횟수 입력 후 반복 출력
+- `even_lantern`: 나머지 연산으로 짝수/홀수 판별
+- `sum_well`: 세 정수 입력과 누적합
+- `countdown_bell`: while 반복과 감소
+- `market_list`: 세 정수 중 최댓값 선택
 
 ## 테스트
 
