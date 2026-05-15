@@ -13,7 +13,9 @@ STRICT_IR_PROMPT = """너는 Fable 소설형 DSL을 실행 가능한 Fable IR JS
 지원 statement:
 - {"kind":"input","name":identifier,"type":"int"|"string"}
 - {"kind":"assign","name":identifier,"value":expression}
+- {"kind":"set","name":identifier,"value":expression}
 - {"kind":"repeat","count":expression,"body":[statement,...]}
+- {"kind":"while","cond":expression,"body":[statement,...]}
 - {"kind":"print","value":expression,"end":string}
 
 지원 expression:
@@ -29,6 +31,9 @@ STRICT_IR_PROMPT = """너는 Fable 소설형 DSL을 실행 가능한 Fable IR JS
 - binary mul은 int*int 또는 string*int에 사용한다.
 - 비교 연산은 bool expression을 만든다.
 - repeat.count는 int expression이어야 한다.
+- while.cond는 bool expression이어야 한다.
+- assign은 새 변수를 만들 때만 사용한다.
+- set은 이미 존재하는 변수를 갱신할 때만 사용한다.
 - print.value는 출력 가능한 expression이어야 한다.
 
 해석 지침:
@@ -37,6 +42,8 @@ STRICT_IR_PROMPT = """너는 Fable 소설형 DSL을 실행 가능한 Fable IR JS
 - 숫자가 두 배가 된다 -> assign + binary mul
 - 문자열이 두 번 반복된다 -> assign + binary mul
 - 수가 N보다 크거나 같으면 A, 작으면 B라고 말한다 -> assign + if + binary gte
+- 기억한 값을 새 값으로 바꾸었다 -> set
+- 0보다 크다면 계속한다 -> while + binary gt
 - 문자열이나 말을 숫자만큼 반복해서 말한다 -> repeat + print
 - 같은 줄로 이어 말하는 반복은 print에 "end":""를 사용한다.
 - 마지막 줄바꿈이 필요하면 반복 뒤에 {"kind":"print","value":{"kind":"literal","value":""}}를 추가한다.

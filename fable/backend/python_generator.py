@@ -34,8 +34,18 @@ def _statement_line(statement: Dict[str, Any], level: int) -> List[str]:
         return [f"{indent}{name} = input()"]
     if kind == "assign":
         return [f"{indent}{_name(statement['name'])} = {_expr(statement['value'])}"]
+    if kind == "set":
+        return [f"{indent}{_name(statement['name'])} = {_expr(statement['value'])}"]
     if kind == "repeat":
         lines = [f"{indent}for _ in range({_expr(statement['count'])}):"]
+        body = statement["body"]
+        if body:
+            lines.extend(_statement_lines(body, level + 1))
+        else:
+            lines.append(f"{indent}    pass")
+        return lines
+    if kind == "while":
+        lines = [f"{indent}while {_expr(statement['cond'])}:"]
         body = statement["body"]
         if body:
             lines.extend(_statement_lines(body, level + 1))

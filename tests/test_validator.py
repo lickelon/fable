@@ -131,6 +131,50 @@ class ValidatorTest(unittest.TestCase):
 
         self.assertIs(validate_program(program), program)
 
+    def test_set_and_while_pass(self):
+        program = Program.from_dict(
+            {
+                "program": [
+                    {"kind": "input", "name": "count", "type": "int"},
+                    {
+                        "kind": "while",
+                        "cond": {
+                            "kind": "binary",
+                            "op": "gt",
+                            "left": {"kind": "var", "name": "count"},
+                            "right": {"kind": "literal", "value": 0},
+                        },
+                        "body": [
+                            {"kind": "print", "value": {"kind": "var", "name": "count"}},
+                            {
+                                "kind": "set",
+                                "name": "count",
+                                "value": {"kind": "literal", "value": 0},
+                            },
+                        ],
+                    },
+                ]
+            }
+        )
+
+        self.assertIs(validate_program(program), program)
+
+    def test_set_undefined_variable_fails(self):
+        program = Program.from_dict(
+            {
+                "program": [
+                    {
+                        "kind": "set",
+                        "name": "missing",
+                        "value": {"kind": "literal", "value": 1},
+                    }
+                ]
+            }
+        )
+
+        with self.assertRaises(ValidationError):
+            validate_program(program)
+
 
 if __name__ == "__main__":
     unittest.main()

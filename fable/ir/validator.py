@@ -28,10 +28,29 @@ def _validate_statement(statement: Dict[str, Any], symbols: Dict[str, str], path
         value_type = _validate_expr(_require_expr(statement.get("value"), f"{path}.value"), symbols, f"{path}.value")
         _declare(symbols, name, value_type)
         return
+    if kind == "set":
+        name = _require_name(statement.get("name"), f"{path}.name")
+        if name not in symbols:
+            raise ValidationError(f"undefined variable: {name}")
+        value_type = _validate_expr(_require_expr(statement.get("value"), f"{path}.value"), symbols, f"{path}.value")
+        if value_type != symbols[name]:
+            raise ValidationError(f"{path}.value must be {symbols[name]}, got {value_type}")
+        return
     if kind == "repeat":
         count_type = _validate_expr(_require_expr(statement.get("count"), f"{path}.count"), symbols, f"{path}.count")
         if count_type != "int":
             raise ValidationError(f"{path}.count must be int, got {count_type}")
+        body = statement.get("body")
+        if not isinstance(body, list):
+            raise ValidationError(f"{path}.body must be a list")
+        body_symbols = symbols.copy()
+        for index, child in enumerate(body):
+            _validate_statement(_require_statement(child, f"{path}.body[{index}]"), body_symbols, f"{path}.body[{index}]")
+        return
+    if kind == "while":
+        cond_type = _validate_expr(_require_expr(statement.get("cond"), f"{path}.cond"), symbols, f"{path}.cond")
+        if cond_type != "bool":
+            raise ValidationError(f"{path}.cond must be bool, got {cond_type}")
         body = statement.get("body")
         if not isinstance(body, list):
             raise ValidationError(f"{path}.body must be a list")
