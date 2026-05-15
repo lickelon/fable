@@ -1,0 +1,43 @@
+{
+  "program": [
+    {
+      "kind": "input",
+      "name": "key_number",
+      "type": "int"
+    },
+    {
+      "kind": "assign",
+      "name": "door_message",
+      "value": {
+        "kind": "if",
+        "cond": {
+          "kind": "binary",
+          "op": "eq",
+          "left": {
+            "kind": "var",
+            "name": "key_number"
+          },
+          "right": {
+            "kind": "literal",
+            "value": 42
+          }
+        },
+        "then": {
+          "kind": "literal",
+          "value": "문이 열렸다"
+        },
+        "else": {
+          "kind": "literal",
+          "value": "문은 굳게 닫혀 있다"
+        }
+      }
+    },
+    {
+      "kind": "print",
+      "value": {
+        "kind": "var",
+        "name": "door_message"
+      }
+    }
+  ]
+}

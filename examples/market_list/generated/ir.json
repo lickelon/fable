@@ -1,0 +1,80 @@
+{
+  "program": [
+    {
+      "kind": "input",
+      "name": "first_fruit",
+      "type": "int"
+    },
+    {
+      "kind": "input",
+      "name": "second_fruit",
+      "type": "int"
+    },
+    {
+      "kind": "input",
+      "name": "third_fruit",
+      "type": "int"
+    },
+    {
+      "kind": "assign",
+      "name": "first_largest",
+      "value": {
+        "kind": "if",
+        "cond": {
+          "kind": "binary",
+          "op": "gt",
+          "left": {
+            "kind": "var",
+            "name": "second_fruit"
+          },
+          "right": {
+            "kind": "var",
+            "name": "first_fruit"
+          }
+        },
+        "then": {
+          "kind": "var",
+          "name": "second_fruit"
+        },
+        "else": {
+          "kind": "var",
+          "name": "first_fruit"
+        }
+      }
+    },
+    {
+      "kind": "assign",
+      "name": "largest_fruit",
+      "value": {
+        "kind": "if",
+        "cond": {
+          "kind": "binary",
+          "op": "gt",
+          "left": {
+            "kind": "var",
+            "name": "third_fruit"
+          },
+          "right": {
+            "kind": "var",
+            "name": "first_largest"
+          }
+        },
+        "then": {
+          "kind": "var",
+          "name": "third_fruit"
+        },
+        "else": {
+          "kind": "var",
+          "name": "first_largest"
+        }
+      }
+    },
+    {
+      "kind": "print",
+      "value": {
+        "kind": "var",
+        "name": "largest_fruit"
+      }
+    }
+  ]
+}

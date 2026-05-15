@@ -1,0 +1,50 @@
+{
+  "program": [
+    {
+      "kind": "input",
+      "name": "first_number",
+      "type": "int"
+    },
+    {
+      "kind": "input",
+      "name": "second_number",
+      "type": "int"
+    },
+    {
+      "kind": "input",
+      "name": "third_number",
+      "type": "int"
+    },
+    {
+      "kind": "assign",
+      "name": "well_sum",
+      "value": {
+        "kind": "binary",
+        "op": "add",
+        "left": {
+          "kind": "binary",
+          "op": "add",
+          "left": {
+            "kind": "var",
+            "name": "first_number"
+          },
+          "right": {
+            "kind": "var",
+            "name": "second_number"
+          }
+        },
+        "right": {
+          "kind": "var",
+          "name": "third_number"
+        }
+      }
+    },
+    {
+      "kind": "print",
+      "value": {
+        "kind": "var",
+        "name": "well_sum"
+      }
+    }
+  ]
+}

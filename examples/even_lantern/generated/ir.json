@@ -1,0 +1,51 @@
+{
+  "program": [
+    {
+      "kind": "input",
+      "name": "lantern_number",
+      "type": "int"
+    },
+    {
+      "kind": "assign",
+      "name": "lantern_message",
+      "value": {
+        "kind": "if",
+        "cond": {
+          "kind": "binary",
+          "op": "eq",
+          "left": {
+            "kind": "binary",
+            "op": "mod",
+            "left": {
+              "kind": "var",
+              "name": "lantern_number"
+            },
+            "right": {
+              "kind": "literal",
+              "value": 2
+            }
+          },
+          "right": {
+            "kind": "literal",
+            "value": 0
+          }
+        },
+        "then": {
+          "kind": "literal",
+          "value": "짝수"
+        },
+        "else": {
+          "kind": "literal",
+          "value": "홀수"
+        }
+      }
+    },
+    {
+      "kind": "print",
+      "value": {
+        "kind": "var",
+        "name": "lantern_message"
+      }
+    }
+  ]
+}

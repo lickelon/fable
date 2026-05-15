@@ -1,0 +1,49 @@
+{
+  "program": [
+    {
+      "kind": "input",
+      "name": "stone_goal",
+      "type": "int"
+    },
+    {
+      "kind": "assign",
+      "name": "stone_count",
+      "value": {
+        "kind": "literal",
+        "value": 0
+      }
+    },
+    {
+      "kind": "repeat",
+      "count": {
+        "kind": "var",
+        "name": "stone_goal"
+      },
+      "body": [
+        {
+          "kind": "set",
+          "name": "stone_count",
+          "value": {
+            "kind": "binary",
+            "op": "add",
+            "left": {
+              "kind": "var",
+              "name": "stone_count"
+            },
+            "right": {
+              "kind": "literal",
+              "value": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "print",
+      "value": {
+        "kind": "var",
+        "name": "stone_count"
+      }
+    }
+  ]
+}

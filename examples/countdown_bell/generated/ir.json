@@ -1,0 +1,49 @@
+{
+  "program": [
+    {
+      "kind": "input",
+      "name": "bell_number",
+      "type": "int"
+    },
+    {
+      "kind": "while",
+      "cond": {
+        "kind": "binary",
+        "op": "gt",
+        "left": {
+          "kind": "var",
+          "name": "bell_number"
+        },
+        "right": {
+          "kind": "literal",
+          "value": 0
+        }
+      },
+      "body": [
+        {
+          "kind": "print",
+          "value": {
+            "kind": "var",
+            "name": "bell_number"
+          }
+        },
+        {
+          "kind": "set",
+          "name": "bell_number",
+          "value": {
+            "kind": "binary",
+            "op": "sub",
+            "left": {
+              "kind": "var",
+              "name": "bell_number"
+            },
+            "right": {
+              "kind": "literal",
+              "value": 1
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

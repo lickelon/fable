@@ -1,0 +1,48 @@
+{
+  "program": [
+    {
+      "kind": "input",
+      "name": "first_weight",
+      "type": "int"
+    },
+    {
+      "kind": "input",
+      "name": "second_weight",
+      "type": "int"
+    },
+    {
+      "kind": "assign",
+      "name": "smallest_weight",
+      "value": {
+        "kind": "if",
+        "cond": {
+          "kind": "binary",
+          "op": "lt",
+          "left": {
+            "kind": "var",
+            "name": "first_weight"
+          },
+          "right": {
+            "kind": "var",
+            "name": "second_weight"
+          }
+        },
+        "then": {
+          "kind": "var",
+          "name": "first_weight"
+        },
+        "else": {
+          "kind": "var",
+          "name": "second_weight"
+        }
+      }
+    },
+    {
+      "kind": "print",
+      "value": {
+        "kind": "var",
+        "name": "smallest_weight"
+      }
+    }
+  ]
+}

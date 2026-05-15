@@ -1,0 +1,62 @@
+{
+  "program": [
+    {
+      "kind": "input",
+      "name": "guest_name",
+      "type": "string"
+    },
+    {
+      "kind": "assign",
+      "name": "mirror_message",
+      "value": {
+        "kind": "if",
+        "cond": {
+          "kind": "binary",
+          "op": "eq",
+          "left": {
+            "kind": "var",
+            "name": "guest_name"
+          },
+          "right": {
+            "kind": "literal",
+            "value": "Alice"
+          }
+        },
+        "then": {
+          "kind": "literal",
+          "value": "어서 와, Alice"
+        },
+        "else": {
+          "kind": "if",
+          "cond": {
+            "kind": "binary",
+            "op": "eq",
+            "left": {
+              "kind": "var",
+              "name": "guest_name"
+            },
+            "right": {
+              "kind": "literal",
+              "value": "Bob"
+            }
+          },
+          "then": {
+            "kind": "literal",
+            "value": "오랜만이야, Bob"
+          },
+          "else": {
+            "kind": "literal",
+            "value": "나는 너를 아직 모른다"
+          }
+        }
+      }
+    },
+    {
+      "kind": "print",
+      "value": {
+        "kind": "var",
+        "name": "mirror_message"
+      }
+    }
+  ]
+}

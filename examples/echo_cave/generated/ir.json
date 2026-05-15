@@ -1,0 +1,38 @@
+{
+  "program": [
+    {
+      "kind": "input",
+      "name": "echo_text",
+      "type": "string"
+    },
+    {
+      "kind": "input",
+      "name": "echo_count",
+      "type": "int"
+    },
+    {
+      "kind": "repeat",
+      "count": {
+        "kind": "var",
+        "name": "echo_count"
+      },
+      "body": [
+        {
+          "kind": "print",
+          "value": {
+            "kind": "var",
+            "name": "echo_text"
+          },
+          "end": ""
+        }
+      ]
+    },
+    {
+      "kind": "print",
+      "value": {
+        "kind": "literal",
+        "value": ""
+      }
+    }
+  ]
+}
