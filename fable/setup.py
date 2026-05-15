@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List
 
-from fable.config import FableConfig, default_config, default_model_dir, is_model_dir, load_config, save_config
+from fable.config import MODEL_CHOICES, FableConfig, default_config, default_model_dir, is_model_dir, load_config, save_config
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,7 @@ class DoctorResult:
 
 def setup_environment(
     model: str | None = None,
+    model_size: str | None = None,
     model_path: Path | None = None,
     install_deps: bool = False,
     skip_download: bool = False,
@@ -29,7 +30,7 @@ def setup_environment(
     messages: List[str] = []
     if install_deps:
         _install_llm_dependencies(messages)
-    config = _build_config(model, model_path)
+    config = _build_config(model, model_size, model_path)
     config_file = save_config(config)
     messages.append(f"config: {config_file}")
     if _llm_dependencies_available():
@@ -39,7 +40,7 @@ def setup_environment(
     if skip_download:
         messages.append("model download: skipped")
     elif _llm_dependencies_available():
-        target = config.model_path or default_model_dir()
+        target = config.model_path or default_model_dir(config.model_size)
         _download_model(config.model, target, messages)
     else:
         messages.append("model download: skipped because llm dependencies are missing")
@@ -54,18 +55,21 @@ def doctor() -> DoctorResult:
     deps_ok = _llm_dependencies_available()
     lines.append(f"llm dependencies: {'ok' if deps_ok else 'missing'}")
     lines.append(f"config: {'ok' if config_file.exists() else 'missing'} ({config_file})")
-    model_dir = config.model_path or default_model_dir()
+    model_dir = config.model_path or default_model_dir(config.model_size)
     lines.append(f"default model path: {'ok' if is_model_dir(model_dir) else 'missing'} ({model_dir})")
     return DoctorResult(ok=deps_ok and config_file.exists() and is_model_dir(model_dir), lines=lines)
 
 
-def _build_config(model: str | None, model_path: Path | None) -> FableConfig:
+def _build_config(model: str | None, model_size: str | None, model_path: Path | None) -> FableConfig:
     base = default_config()
+    selected_size = model_size if model_size in MODEL_CHOICES else base.model_size
+    selected_model = model or MODEL_CHOICES[selected_size]
     return FableConfig(
         home=base.home,
         provider="transformers",
-        model=model or base.model,
-        model_path=model_path or base.model_path,
+        model_size=selected_size,
+        model=selected_model,
+        model_path=model_path or default_model_dir(selected_size),
     )
 
 
