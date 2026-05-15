@@ -4,7 +4,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Dict, Optional, Tuple
 
-from fable.config import resolve_default_model
+from fable.config import DEFAULT_MAX_NEW_TOKENS, resolve_default_model
 from fable.ir.schema import Program
 from fable.parser.base import ParseResult, Parser
 from fable.parser.prompt import build_strict_ir_prompt
@@ -51,7 +51,7 @@ class OllamaClient:
 class TransformersClient:
     def __init__(
         self,
-        max_new_tokens: int = 512,
+        max_new_tokens: int = DEFAULT_MAX_NEW_TOKENS,
         threads: Optional[int] = None,
         local_files_only: bool = True,
     ):
@@ -98,11 +98,7 @@ class TransformersClient:
         if self.threads is not None:
             torch.set_num_threads(self.threads)
         tokenizer = AutoTokenizer.from_pretrained(model, local_files_only=self.local_files_only)
-        loaded_model = AutoModelForCausalLM.from_pretrained(
-            model,
-            local_files_only=self.local_files_only,
-            torch_dtype=torch.float32,
-        )
+        loaded_model = _load_causal_lm(AutoModelForCausalLM, model, self.local_files_only, torch)
         loaded_model.to("cpu")
         loaded_model.eval()
         self._cache[model] = (tokenizer, loaded_model, torch)
@@ -117,7 +113,7 @@ class LlmParser(Parser):
         endpoint: Optional[str] = None,
         temperature: float = 0.0,
         seed: Optional[int] = None,
-        max_new_tokens: int = 512,
+        max_new_tokens: int = DEFAULT_MAX_NEW_TOKENS,
         threads: Optional[int] = None,
         local_files_only: bool = True,
         client: Optional[Any] = None,
@@ -149,10 +145,13 @@ class LlmParser(Parser):
         response = self.client.generate(self.model, prompt, self._options())
         data = _load_json_object(response)
         program = Program.from_dict(data)
+        warnings = []
+        if source.strip() and not program.statements:
+            warnings.append("llm:non-empty-source -> empty IR")
         return ParseResult(
             ir=program,
             logs=[f"llm:{self.provider}:{self.model} -> IR"],
-            warnings=[],
+            warnings=warnings,
         )
 
     def _options(self) -> Dict[str, Any]:
@@ -173,14 +172,34 @@ def _load_json_object(value: str) -> Dict[str, Any]:
         start = text.find("{")
         end = text.rfind("}")
         if start < 0 or end < start:
-            raise LlmParserError("LLM did not return a JSON object")
+            raise LlmParserError(_json_error_message("LLM did not return a JSON object", text))
         try:
             data = json.loads(text[start : end + 1])
         except json.JSONDecodeError as exc:
-            raise LlmParserError("LLM returned malformed JSON") from exc
+            raise LlmParserError(_json_error_message(f"LLM returned malformed JSON at char {exc.pos}", text)) from exc
     if not isinstance(data, dict):
         raise LlmParserError("LLM JSON output must be an object")
     return data
+
+
+def _load_causal_lm(AutoModelForCausalLM: Any, model: str, local_files_only: bool, torch: Any) -> Any:
+    try:
+        return AutoModelForCausalLM.from_pretrained(
+            model,
+            local_files_only=local_files_only,
+            dtype=torch.float32,
+        )
+    except TypeError:
+        return AutoModelForCausalLM.from_pretrained(
+            model,
+            local_files_only=local_files_only,
+            torch_dtype=torch.float32,
+        )
+
+
+def _json_error_message(message: str, response: str) -> str:
+    tail = response[-500:] if len(response) > 500 else response
+    return f"{message}; try --max-new-tokens {DEFAULT_MAX_NEW_TOKENS} or higher. response tail: {tail!r}"
 
 
 def _apply_chat_template(tokenizer: Any, prompt: str) -> str:

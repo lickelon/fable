@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from fable.parser.llm_parser import LlmParser, LlmParserError
+from fable.parser.llm_parser import DEFAULT_MAX_NEW_TOKENS, LlmParser, LlmParserError
 
 
 class FakeClient:
@@ -27,6 +27,12 @@ class LlmParserTest(unittest.TestCase):
         self.assertIn('{"program":[]}', client.calls[0][1])
         self.assertIn('"kind":"while"', client.calls[0][1])
         self.assertIn('"op":"add"|"sub"|"mul"|"mod"', client.calls[0][1])
+        self.assertIn("compact JSON", client.calls[0][1])
+        self.assertIn("원문에 입력 사건이 하나뿐이면 input statement도 하나만 만든다", client.calls[0][1])
+        self.assertIn("repeat가 아니라 while", client.calls[0][1])
+        self.assertIn("예제 A2", client.calls[0][1])
+        self.assertIn("예제 B", client.calls[0][1])
+        self.assertIn("예제 C", client.calls[0][1])
         self.assertIn("<SOURCE>", client.calls[0][1])
 
     def test_parses_transformers_json_response(self):
@@ -55,6 +61,7 @@ class LlmParserTest(unittest.TestCase):
         self.assertEqual(result.ir.statements[1]["kind"], "assign")
         self.assertEqual(result.logs, ["llm:transformers:local-small -> IR"])
         self.assertEqual(client.calls[0][0], "local-small")
+        self.assertEqual(client.calls[0][2]["max_new_tokens"], DEFAULT_MAX_NEW_TOKENS)
 
     def test_extracts_json_object_from_text(self):
         response = '결과입니다.\n{"program":[]}\n끝.'
@@ -62,6 +69,7 @@ class LlmParserTest(unittest.TestCase):
         result = LlmParser(model="local-small", client=FakeClient(response)).parse("아무 일도 없었다.")
 
         self.assertEqual(result.ir.to_dict(), {"program": []})
+        self.assertEqual(result.warnings, ["llm:non-empty-source -> empty IR"])
 
     def test_uses_default_model_when_model_is_omitted(self):
         response = '{"program":[]}'
@@ -78,6 +86,12 @@ class LlmParserTest(unittest.TestCase):
         result = LlmParser(model="local-small", provider="ollama", client=FakeClient(response)).parse("아무 일도 없었다.")
 
         self.assertEqual(result.logs, ["llm:ollama:local-small -> IR"])
+
+    def test_malformed_json_error_includes_response_tail(self):
+        parser = LlmParser(model="local-small", client=FakeClient('{"program":[}'))
+
+        with self.assertRaisesRegex(LlmParserError, "response tail"):
+            parser.parse("아이는 숫자를 들었다.")
 
 
 if __name__ == "__main__":

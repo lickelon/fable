@@ -62,7 +62,7 @@ def emit_python(source_path: Path, output_path: Optional[Path] = None, parser: O
 
 def emit_log(source_path: Path, output_path: Optional[Path] = None, parser: Optional[Parser] = None) -> str:
     result = parse_with_logs(source_path, parser)
-    content = "\n".join(result.logs) + "\n"
+    content = _log_content(result)
     if output_path is not None:
         _write_text(output_path, content)
     return content
@@ -80,7 +80,7 @@ def build_source(
     python_path = Path(output_path) if output_path is not None else Path("build") / f"{Path(source_path).stem}.py"
     log_path = python_path.with_suffix(".log")
     _write_text(python_path, generate_python(result.ir))
-    _write_text(log_path, "\n".join(result.logs) + "\n")
+    _write_text(log_path, _log_content(result))
     return BuildResult(python_path=python_path, log_path=log_path, logs=result.logs, warnings=result.warnings)
 
 
@@ -112,3 +112,8 @@ def _write_text(path: Path, content: str) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+
+
+def _log_content(result) -> str:
+    lines = [*result.logs, *[f"warning:{warning}" for warning in result.warnings]]
+    return "\n".join(lines) + "\n"
