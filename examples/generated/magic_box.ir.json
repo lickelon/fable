@@ -1,0 +1,31 @@
+{
+  "program": {
+    "inputs": [
+      {
+        "name": "num_in",
+        "type": "int"
+      },
+      {
+        "name": "str_in",
+        "type": "string"
+      }
+    ],
+    "steps": [
+      {
+        "op": "double_int",
+        "from": "num_in",
+        "to": "num_out"
+      },
+      {
+        "op": "double_string",
+        "from": "str_in",
+        "to": "str_out"
+      },
+      {
+        "op": "repeat_print",
+        "text": "str_out",
+        "count": "num_out"
+      }
+    ]
+  }
+}
