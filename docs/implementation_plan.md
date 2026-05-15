@@ -33,8 +33,10 @@ LLM이 C 코드를 직접 만들게 하지 않는다.
 목표 구조:
 
 ```text
-소설 -> LLM 또는 규칙 기반 파서 -> IR -> 검증 -> C
+소설 -> LLM 파서 -> IR -> 검증 -> C
 ```
+
+규칙 기반 파서는 기준 예제와 테스트 재현을 위한 보조 파서로 둔다.
 
 ### IR을 중심 계약으로 둠
 
@@ -119,8 +121,8 @@ tests/
 | 모듈 | 역할 |
 | --- | --- |
 | `parser/base.py` | 파서 공통 인터페이스 |
-| `parser/rule_parser.py` | MVP용 규칙 기반 파서 |
-| `parser/llm_parser.py` | 로컬 LLM 기반 파서 |
+| `parser/rule_parser.py` | 기준 예제와 테스트용 규칙 기반 파서 |
+| `parser/llm_parser.py` | 기본 로컬 LLM 기반 파서 |
 | `parser/prompt.py` | DSL을 IR로 변환하기 위한 프롬프트 |
 | `ir/schema.py` | IR 타입과 구조 정의 |
 | `ir/validator.py` | IR 타입, 참조, 연산 검증 |
@@ -222,17 +224,65 @@ fable emit-ir examples/input/magic_box.fable
 fable emit-c examples/input/magic_box.fable -o build/magic_box.c
 ```
 
-초기 Python 실행 형태:
+설치 후 실행 형태:
 
 ```bash
-python -m fable.cli compile examples/input/magic_box.fable -o build/magic_box
-python -m fable.cli emit-ir examples/input/magic_box.fable
-python -m fable.cli emit-c examples/input/magic_box.fable -o build/magic_box.c
+python3 -m pip install -e .
+fable setup
+fable doctor
+fable compile examples/input/magic_box.fable -o build/magic_box
+fable emit-ir examples/input/magic_box.fable
+fable emit-c examples/input/magic_box.fable -o build/magic_box.c
+```
+
+기준 예제를 deterministic하게 재현할 때는 규칙 기반 파서를 명시한다.
+
+```bash
+fable compile examples/input/magic_box.fable -o build/magic_box --parser rule
+fable emit-ir examples/input/magic_box.fable --parser rule
+fable emit-c examples/input/magic_box.fable -o build/magic_box.c --parser rule
 ```
 
 ## 10. 파서 단계
 
-### 1차: 규칙 기반 파서
+### 기본: LLM 파서
+
+LLM 파서는 기본 파서다.
+
+```bash
+fable emit-ir examples/input/magic_box.fable --model-path models/local-small
+```
+
+모델명은 코드에 고정하지 않는다.
+
+사용 방법:
+
+```bash
+fable setup
+fable emit-ir examples/input/magic_box.fable
+fable emit-ir examples/input/magic_box.fable --model-path models/local-small
+FABLE_MODEL=models/local-small fable emit-ir examples/input/magic_box.fable
+```
+
+현재 기본 provider는 `transformers`다.
+
+전제 조건:
+
+- `python3 -m pip install -e .`로 LLM 의존성이 설치되어 있어야 한다.
+- `fable setup`으로 기본 모델과 설정이 준비되어 있어야 한다.
+- 모델명은 `--model`, `--model-path`, 또는 `FABLE_MODEL`로 전달한다.
+- 기본은 로컬 파일/캐시만 사용한다.
+- 캐시에 없는 모델 다운로드는 `--allow-download`로 명시한다.
+
+Ollama provider는 보조 provider로 지원한다.
+
+```bash
+fable emit-ir examples/input/magic_box.fable \
+  --provider ollama \
+  --model <ollama-model>
+```
+
+### 보조: 규칙 기반 파서
 
 규칙 기반 파서는 특정 표현을 IR로 매핑한다.
 
@@ -246,11 +296,7 @@ python -m fable.cli emit-c examples/input/magic_box.fable -o build/magic_box.c
 | `두 번 반복된 문자열` | `double_string` |
 | `문자열을 숫자만큼 반복해서 말했다` | `repeat_print` |
 
-### 2차: LLM 파서
-
-LLM 파서는 같은 `Parser` 인터페이스를 구현한다.
-
-LLM 출력은 JSON IR이어야 하며, 반드시 `validator`를 통과해야 한다.
+규칙 기반 파서는 같은 `Parser` 인터페이스를 구현한다.
 
 ## 11. 비결정성 모드
 
@@ -273,11 +319,11 @@ chaos    : seed 기반 비결정 해석 허용
 예:
 
 ```text
-"친구는 어떤 숫자를 넣자고 말했다" -> int input num_in
-"친구는 이번에는 어떤 문자열을 넣어보자고 말했다" -> string input str_in
+"친구는 어떤 숫자를 넣자고 말했다." -> int input num_in
 "와! 숫자가 두 배로 커졌어!" -> double_int num_in -> num_out
-"두 번 반복된 문자열에 놀란 아이는 그 문자열도 기억했다" -> double_string str_in -> str_out
-"기억하고 있는 문자열을 기억하고 있는 숫자만큼 반복해서 말했다" -> repeat_print str_out num_out
+"친구는 이번에는 어떤 문자열을 넣어보자고 말했다." -> string input str_in
+"두 번 반복된 문자열에 놀란 아이는 그 문자열도 기억했다." -> double_string str_in -> str_out
+"기억하고 있는 문자열을 기억하고 있는 숫자만큼 반복해서 말했다." -> repeat_print str_out num_out
 ```
 
 이 로그는 디버깅과 비결정성 비교에 사용한다.
@@ -292,11 +338,14 @@ chaos    : seed 기반 비결정 해석 허용
 - `examples/input/magic_box.fable`
 - `examples/generated/` 기준 산출물
 - 기본 CLI
+- `setup`, `doctor` 명령
 - 테스트 디렉터리
 
 완료 기준:
 
-- `python -m fable.cli --help` 실행 가능
+- `fable --help` 실행 가능
+- `fable setup --skip-download` 실행 가능
+- `fable doctor`가 환경 상태 출력
 
 ### 2단계: IR과 검증기
 
@@ -377,7 +426,7 @@ chaos    : seed 기반 비결정 해석 허용
 MVP 성공 기준:
 
 ```bash
-python -m fable.cli compile examples/input/magic_box.fable -o build/magic_box
+python3 -m fable.cli compile examples/input/magic_box.fable -o build/magic_box --parser rule
 ./build/magic_box
 ```
 
@@ -391,7 +440,7 @@ hi
 출력:
 
 ```text
-hihihihihihi
+hihihihihihihihihihihihi
 ```
 
 ## 16. 이후 확장

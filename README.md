@@ -33,16 +33,80 @@ LLM은 C 코드를 직접 생성하지 않는다. LLM은 소설형 DSL을 IR로 
 
 ## 구현 방향
 
-초기 구현은 LLM 없이 규칙 기반 파서로 시작한다.
+기본 파서는 로컬 LLM 파서다.
 
-이유는 전체 컴파일 파이프라인을 먼저 안정화하기 위해서다. 이후 같은 파서 인터페이스 뒤에 로컬 LLM 파서를 추가한다.
+규칙 기반 파서는 기준 예제와 테스트를 재현하기 위한 보조 파서로 유지한다.
 
 ```text
-1단계: 규칙 기반 파서로 MVP 완성
+1단계: 규칙 기반 파서로 MVP 기준 고정
 2단계: IR 검증과 C 생성기 고정
 3단계: CLI와 빌드 파이프라인 추가
-4단계: 로컬 LLM 파서 추가
+4단계: 로컬 LLM 파서를 기본값으로 연결
 5단계: strict / creative / chaos 모드 도입
+```
+
+## 실행
+
+설치:
+
+```bash
+python3 -m pip install -e .
+fable setup
+fable doctor
+```
+
+기본 LLM 파서:
+
+```bash
+fable emit-ir examples/input/magic_box.fable --model-path models/local-small
+```
+
+`fable setup`은 기본 모델을 `~/.fable/models/default`에 저장하고 `~/.fable/config.json`을 만든다. 이후에는 모델 옵션 없이 기본 모델을 사용한다.
+
+```bash
+fable emit-ir examples/input/magic_box.fable
+```
+
+기본 LLM 파서는 `transformers`로 CPU에서 직접 모델을 로드한다.
+
+필요 조건:
+
+- `python3 -m pip install -e .`로 LLM 의존성이 설치되어 있어야 한다.
+- `fable setup`으로 기본 모델과 설정이 준비되어 있어야 한다.
+- 모델명은 `--model`, `--model-path`, 또는 `FABLE_MODEL`로 전달한다.
+
+로컬 모델 경로 사용:
+
+```bash
+fable emit-ir examples/input/magic_box.fable --model-path models/local-small
+```
+
+Hugging Face 캐시 사용:
+
+```bash
+fable emit-ir examples/input/magic_box.fable --model Qwen/Qwen2.5-Coder-0.5B-Instruct
+```
+
+캐시에 없는 모델을 내려받아야 한다면 명시적으로 허용한다.
+
+```bash
+fable emit-ir examples/input/magic_box.fable \
+  --model Qwen/Qwen2.5-Coder-0.5B-Instruct \
+  --allow-download
+```
+
+Ollama provider도 보조로 사용할 수 있다.
+
+```bash
+fable emit-ir examples/input/magic_box.fable \
+  --provider ollama \
+  --model <ollama-model>
+```
+
+규칙 기반 파서:
+
+```bash
+fable emit-ir examples/input/magic_box.fable --parser rule
 ```
 
 ## 문서

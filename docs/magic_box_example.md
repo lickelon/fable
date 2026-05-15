@@ -51,6 +51,21 @@
 | 실행 출력 | [examples/generated/magic_box.output.txt](../examples/generated/magic_box.output.txt) |
 | 해석 로그 | [examples/generated/magic_box.log](../examples/generated/magic_box.log) |
 
+기준 산출물 재현은 규칙 기반 파서를 사용한다.
+
+```bash
+fable emit-ir examples/input/magic_box.fable --parser rule
+fable emit-c examples/input/magic_box.fable --parser rule
+fable compile examples/input/magic_box.fable -o build/magic_box --parser rule
+```
+
+기본 LLM 파서를 사용할 때는 로컬 모델명을 지정한다.
+
+```bash
+fable setup
+fable emit-ir examples/input/magic_box.fable
+```
+
 ### IR JSON
 
 ```json
@@ -116,17 +131,17 @@ hi
 실행 출력:
 
 ```text
-hihihihihihi
+hihihihihihihihihihihihi
 ```
 
 ### 해석 로그
 
 ```text
-"친구는 어떤 숫자를 넣자고 말했다" -> int input num_in
-"친구는 이번에는 어떤 문자열을 넣어보자고 말했다" -> string input str_in
+"친구는 어떤 숫자를 넣자고 말했다." -> int input num_in
 "와! 숫자가 두 배로 커졌어!" -> double_int num_in -> num_out
-"두 번 반복된 문자열에 놀란 아이는 그 문자열도 기억했다" -> double_string str_in -> str_out
-"기억하고 있는 문자열을 기억하고 있는 숫자만큼 반복해서 말했다" -> repeat_print str_out num_out
+"친구는 이번에는 어떤 문자열을 넣어보자고 말했다." -> string input str_in
+"두 번 반복된 문자열에 놀란 아이는 그 문자열도 기억했다." -> double_string str_in -> str_out
+"기억하고 있는 문자열을 기억하고 있는 숫자만큼 반복해서 말했다." -> repeat_print str_out num_out
 ```
 
 ## 3. 짧은 축약 예시
