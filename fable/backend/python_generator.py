@@ -77,7 +77,9 @@ def _expr(expr: Dict[str, Any]) -> str:
 def _binary_op(op: str) -> str:
     mapping = {
         "add": "+",
+        "sub": "-",
         "mul": "*",
+        "mod": "%",
         "gte": ">=",
         "gt": ">",
         "lte": "<=",

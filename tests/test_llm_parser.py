@@ -26,6 +26,7 @@ class LlmParserTest(unittest.TestCase):
         self.assertIn("원문에 없는 입력, 변수, 연산, 출력은 절대 추측하지 않는다", client.calls[0][1])
         self.assertIn('{"program":[]}', client.calls[0][1])
         self.assertIn('"kind":"while"', client.calls[0][1])
+        self.assertIn('"op":"add"|"sub"|"mul"|"mod"', client.calls[0][1])
         self.assertIn("<SOURCE>", client.calls[0][1])
 
     def test_parses_transformers_json_response(self):

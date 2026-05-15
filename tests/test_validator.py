@@ -149,9 +149,45 @@ class ValidatorTest(unittest.TestCase):
                             {
                                 "kind": "set",
                                 "name": "count",
-                                "value": {"kind": "literal", "value": 0},
+                                "value": {
+                                    "kind": "binary",
+                                    "op": "sub",
+                                    "left": {"kind": "var", "name": "count"},
+                                    "right": {"kind": "literal", "value": 1},
+                                },
                             },
                         ],
+                    },
+                ]
+            }
+        )
+
+        self.assertIs(validate_program(program), program)
+
+    def test_mod_expression_passes(self):
+        program = Program.from_dict(
+            {
+                "program": [
+                    {"kind": "input", "name": "value", "type": "int"},
+                    {
+                        "kind": "assign",
+                        "name": "message",
+                        "value": {
+                            "kind": "if",
+                            "cond": {
+                                "kind": "binary",
+                                "op": "eq",
+                                "left": {
+                                    "kind": "binary",
+                                    "op": "mod",
+                                    "left": {"kind": "var", "name": "value"},
+                                    "right": {"kind": "literal", "value": 2},
+                                },
+                                "right": {"kind": "literal", "value": 0},
+                            },
+                            "then": {"kind": "literal", "value": "짝수"},
+                            "else": {"kind": "literal", "value": "홀수"},
+                        },
                     },
                 ]
             }

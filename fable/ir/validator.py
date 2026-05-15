@@ -87,7 +87,7 @@ def _validate_expr(expr: Dict[str, Any], symbols: Dict[str, str], path: str) -> 
         op = expr.get("op")
         left_type = _validate_expr(_require_expr(expr.get("left"), f"{path}.left"), symbols, f"{path}.left")
         right_type = _validate_expr(_require_expr(expr.get("right"), f"{path}.right"), symbols, f"{path}.right")
-        if op in {"add", "mul"}:
+        if op in {"add", "sub", "mul", "mod"}:
             if left_type == right_type == "int":
                 return "int"
             if op == "add" and left_type == right_type == "string":
