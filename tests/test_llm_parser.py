@@ -15,42 +15,63 @@ class FakeClient:
 
 
 class LlmParserTest(unittest.TestCase):
+    def test_empty_source_uses_llm_response(self):
+        client = FakeClient('{"program":[]}')
+
+        result = LlmParser(model="fake-model", client=client).parse("  \n\t")
+
+        self.assertEqual(result.ir.to_dict(), {"program": []})
+        self.assertEqual(result.logs, ["llm:transformers:fake-model -> IR"])
+        self.assertEqual(len(client.calls), 1)
+        self.assertIn("원문에 없는 입력, 변수, 연산, 출력은 절대 추측하지 않는다", client.calls[0][1])
+        self.assertIn('{"program":[]}', client.calls[0][1])
+        self.assertIn("<SOURCE>", client.calls[0][1])
+
     def test_parses_transformers_json_response(self):
         response = json.dumps(
             {
-                "program": {
-                    "inputs": [{"name": "num_in", "type": "int"}],
-                    "steps": [{"op": "double_int", "from": "num_in", "to": "num_out"}],
-                }
+                "program": [
+                    {"kind": "input", "name": "num_in", "type": "int"},
+                    {
+                        "kind": "assign",
+                        "name": "num_out",
+                        "value": {
+                            "kind": "binary",
+                            "op": "mul",
+                            "left": {"kind": "var", "name": "num_in"},
+                            "right": {"kind": "literal", "value": 2},
+                        },
+                    },
+                ]
             }
         )
         client = FakeClient(response)
 
         result = LlmParser(model="local-small", client=client).parse("친구는 어떤 숫자를 넣자고 말했다.")
 
-        self.assertEqual(result.ir.inputs[0].name, "num_in")
-        self.assertEqual(result.ir.steps[0].op, "double_int")
+        self.assertEqual(result.ir.statements[0]["name"], "num_in")
+        self.assertEqual(result.ir.statements[1]["kind"], "assign")
         self.assertEqual(result.logs, ["llm:transformers:local-small -> IR"])
         self.assertEqual(client.calls[0][0], "local-small")
 
     def test_extracts_json_object_from_text(self):
-        response = '결과입니다.\n{"program":{"inputs":[],"steps":[]}}\n끝.'
+        response = '결과입니다.\n{"program":[]}\n끝.'
 
         result = LlmParser(model="local-small", client=FakeClient(response)).parse("아무 일도 없었다.")
 
-        self.assertEqual(result.ir.to_dict(), {"program": {"inputs": [], "steps": []}})
+        self.assertEqual(result.ir.to_dict(), {"program": []})
 
     def test_uses_default_model_when_model_is_omitted(self):
-        response = '{"program":{"inputs":[],"steps":[]}}'
+        response = '{"program":[]}'
         client = FakeClient(response)
 
         result = LlmParser(client=client).parse("아무 일도 없었다.")
 
-        self.assertEqual(result.ir.to_dict(), {"program": {"inputs": [], "steps": []}})
+        self.assertEqual(result.ir.to_dict(), {"program": []})
         self.assertTrue(client.calls[0][0])
 
     def test_ollama_provider_is_still_supported(self):
-        response = '{"program":{"inputs":[],"steps":[]}}'
+        response = '{"program":[]}'
 
         result = LlmParser(model="local-small", provider="ollama", client=FakeClient(response)).parse("아무 일도 없었다.")
 
