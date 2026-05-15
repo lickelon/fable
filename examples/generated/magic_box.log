@@ -1,5 +1,1 @@
-"친구는 어떤 숫자를 넣자고 말했다." -> int input num_in
-"와! 숫자가 두 배로 커졌어!" -> double_int num_in -> num_out
-"친구는 이번에는 어떤 문자열을 넣어보자고 말했다." -> string input str_in
-"두 번 반복된 문자열에 놀란 아이는 그 문자열도 기억했다." -> double_string str_in -> str_out
-"기억하고 있는 문자열을 기억하고 있는 숫자만큼 반복해서 말했다." -> repeat_print str_out num_out
+llm:transformers:fake-model -> IR

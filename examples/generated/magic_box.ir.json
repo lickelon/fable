@@ -1,31 +1,70 @@
 {
-  "program": {
-    "inputs": [
-      {
-        "name": "num_in",
-        "type": "int"
-      },
-      {
-        "name": "str_in",
-        "type": "string"
+  "program": [
+    {
+      "kind": "input",
+      "name": "num_in",
+      "type": "int"
+    },
+    {
+      "kind": "input",
+      "name": "str_in",
+      "type": "string"
+    },
+    {
+      "kind": "assign",
+      "name": "num_out",
+      "value": {
+        "kind": "binary",
+        "op": "mul",
+        "left": {
+          "kind": "var",
+          "name": "num_in"
+        },
+        "right": {
+          "kind": "literal",
+          "value": 2
+        }
       }
-    ],
-    "steps": [
-      {
-        "op": "double_int",
-        "from": "num_in",
-        "to": "num_out"
-      },
-      {
-        "op": "double_string",
-        "from": "str_in",
-        "to": "str_out"
-      },
-      {
-        "op": "repeat_print",
-        "text": "str_out",
-        "count": "num_out"
+    },
+    {
+      "kind": "assign",
+      "name": "str_out",
+      "value": {
+        "kind": "binary",
+        "op": "mul",
+        "left": {
+          "kind": "var",
+          "name": "str_in"
+        },
+        "right": {
+          "kind": "literal",
+          "value": 2
+        }
       }
-    ]
-  }
+    },
+    {
+      "kind": "repeat",
+      "count": {
+        "kind": "var",
+        "name": "num_out"
+      },
+      "body": [
+        {
+          "kind": "print",
+          "value": {
+            "kind": "var",
+            "name": "str_out"
+          },
+          "end": ""
+        }
+      ]
+    },
+    {
+      "kind": "print",
+      "value": {
+        "kind": "literal",
+        "value": ""
+      }
+    }
+  ]
 }

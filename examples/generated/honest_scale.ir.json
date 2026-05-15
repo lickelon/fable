@@ -1,0 +1,60 @@
+{
+  "program": [
+    {
+      "kind": "input",
+      "name": "acorn_count",
+      "type": "int"
+    },
+    {
+      "kind": "assign",
+      "name": "scale_message",
+      "value": {
+        "kind": "if",
+        "cond": {
+          "kind": "binary",
+          "op": "gte",
+          "left": {
+            "kind": "var",
+            "name": "acorn_count"
+          },
+          "right": {
+            "kind": "literal",
+            "value": 10
+          }
+        },
+        "then": {
+          "kind": "literal",
+          "value": "충분하다"
+        },
+        "else": {
+          "kind": "literal",
+          "value": "부족하다"
+        }
+      }
+    },
+    {
+      "kind": "repeat",
+      "count": {
+        "kind": "var",
+        "name": "acorn_count"
+      },
+      "body": [
+        {
+          "kind": "print",
+          "value": {
+            "kind": "var",
+            "name": "scale_message"
+          },
+          "end": ""
+        }
+      ]
+    },
+    {
+      "kind": "print",
+      "value": {
+        "kind": "literal",
+        "value": ""
+      }
+    }
+  ]
+}
