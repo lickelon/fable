@@ -3,7 +3,7 @@ import os
 import sys
 from pathlib import Path
 
-from fable.compiler import CompilerError, build_source, emit_ir, emit_log, emit_python, run_source
+from fable.compiler import CompilerError, build_ir, build_source, emit_ir, emit_log, emit_python, run_source
 from fable.config import DEFAULT_MAX_NEW_TOKENS, MODEL_CHOICES, configure_interactive, format_config, is_model_dir, load_config
 from fable.ir.validator import ValidationError
 from fable.parser.llm_parser import LlmParser, LlmParserError
@@ -52,6 +52,9 @@ def main(argv=None) -> int:
         if args.command == "emit-log":
             _write_or_print(emit_log(args.source, args.output, source_parser), args.output)
             return 0
+        if args.command == "build-ir":
+            print(str(build_ir(args.ir, output_path=args.output)))
+            return 0
         if args.command == "build":
             result = build_source(args.source, output_path=args.output, target=args.target, parser=source_parser)
             print(str(result.python_path))
@@ -99,6 +102,10 @@ def _build_parser() -> argparse.ArgumentParser:
     emit_log_parser.add_argument("source", type=Path)
     emit_log_parser.add_argument("-o", "--output", type=Path)
     _add_parser_options(emit_log_parser)
+
+    build_ir_parser = subparsers.add_parser("build-ir")
+    build_ir_parser.add_argument("ir", type=Path)
+    build_ir_parser.add_argument("-o", "--output", type=Path)
 
     build_parser = subparsers.add_parser("build")
     build_parser.add_argument("source", type=Path)

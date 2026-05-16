@@ -2,10 +2,14 @@ import unittest
 import os
 import tempfile
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from fable.config import save_config, FableConfig, default_model_dir
 from fable.cli import main
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class CliTest(unittest.TestCase):
@@ -51,6 +55,24 @@ class CliTest(unittest.TestCase):
 
         self.assertEqual(code, 0)
         self.assertIn('"model_size": "default"', stdout.getvalue())
+
+    def test_build_ir_generates_python_without_source_parser(self):
+        stdout = StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "countdown_bell.py"
+            with patch("sys.stdout", new=stdout):
+                code = main(
+                    [
+                        "build-ir",
+                        str(ROOT / "examples/countdown_bell/generated/ir.json"),
+                        "-o",
+                        str(output),
+                    ]
+                )
+
+            self.assertEqual(code, 0)
+            self.assertEqual(stdout.getvalue(), f"{output}\n")
+            self.assertTrue(output.exists())
 
 
 if __name__ == "__main__":

@@ -84,6 +84,15 @@ def build_source(
     return BuildResult(python_path=python_path, log_path=log_path, logs=result.logs, warnings=result.warnings)
 
 
+def build_ir(ir_path: Path, output_path: Optional[Path] = None) -> Path:
+    ir_path = Path(ir_path)
+    program = Program.from_json(ir_path.read_text(encoding="utf-8"))
+    validate_program(program)
+    python_path = Path(output_path) if output_path is not None else _default_ir_output_path(ir_path)
+    _write_text(python_path, generate_python(program))
+    return python_path
+
+
 def run_source(
     source_path: Path,
     parser: Optional[Parser] = None,
@@ -112,6 +121,14 @@ def _write_text(path: Path, content: str) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+
+
+def _default_ir_output_path(ir_path: Path) -> Path:
+    if ir_path.name == "ir.json" and ir_path.parent.name == "generated" and ir_path.parent.parent.name:
+        return Path("build") / f"{ir_path.parent.parent.name}.py"
+    if ir_path.name.endswith(".ir.json"):
+        return Path("build") / f"{ir_path.name[:-len('.ir.json')]}.py"
+    return Path("build") / f"{ir_path.stem}.py"
 
 
 def _log_content(result) -> str:

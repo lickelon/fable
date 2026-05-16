@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from fable.backend.python_generator import generate_python
-from fable.compiler import build_source, emit_ir, emit_log, emit_python, run_source
+from fable.compiler import build_ir, build_source, emit_ir, emit_log, emit_python, run_source
 from fable.ir.schema import Program
 from fable.parser.llm_parser import LlmParser
 
@@ -59,6 +59,15 @@ class CompilerTest(unittest.TestCase):
 
             self.assertEqual(result.python_path, output)
             self.assertEqual(output.read_text(encoding="utf-8"), generated_path("magic_box", "program.py").read_text(encoding="utf-8"))
+
+    def test_build_ir_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "countdown_bell.py"
+
+            result = build_ir(generated_path("countdown_bell", "ir.json"), output_path=output)
+
+            self.assertEqual(result, output)
+            self.assertEqual(output.read_text(encoding="utf-8"), generated_path("countdown_bell", "program.py").read_text(encoding="utf-8"))
 
     def test_run_magic_box(self):
         expected = generated_path("magic_box", "output.txt").read_text(encoding="utf-8")
