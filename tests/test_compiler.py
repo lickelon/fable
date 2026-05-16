@@ -60,6 +60,21 @@ class CompilerTest(unittest.TestCase):
             self.assertEqual(result.python_path, output)
             self.assertEqual(output.read_text(encoding="utf-8"), generated_path("magic_box", "program.py").read_text(encoding="utf-8"))
 
+    def test_build_reports_progress(self):
+        events = []
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "magic_box.py"
+
+            build_source(MAGIC_SOURCE, output_path=output, parser=fake_parser("magic_box"), progress=events.append)
+
+        self.assertEqual(events[0], f"빌드 시작: {MAGIC_SOURCE}")
+        self.assertIn("소스 읽는 중: " + str(MAGIC_SOURCE), events)
+        self.assertIn("LLM 파싱 중", events)
+        self.assertIn("IR 검증 중", events)
+        self.assertIn("Python 코드 생성 중", events)
+        self.assertIn("Python 파일 작성: " + str(output), events)
+        self.assertIn("빌드 완료: " + str(output), events)
+
     def test_build_ir_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "countdown_bell.py"
@@ -71,6 +86,7 @@ class CompilerTest(unittest.TestCase):
 
     def test_run_magic_box(self):
         expected = generated_path("magic_box", "output.txt").read_text(encoding="utf-8")
+        events = []
         with tempfile.TemporaryDirectory() as tmp:
             result = run_source(
                 MAGIC_SOURCE,
@@ -78,10 +94,13 @@ class CompilerTest(unittest.TestCase):
                 output_path=Path(tmp) / "magic_box.py",
                 input_text="3\nhi\n",
                 capture_output=True,
+                progress=events.append,
             )
 
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, expected)
+        self.assertIn("실행 시작: " + str(result.build.python_path), events)
+        self.assertEqual(events[-1], "실행 완료")
 
     def test_run_honest_scale(self):
         expected = generated_path("honest_scale", "output.txt").read_text(encoding="utf-8")

@@ -56,11 +56,17 @@ def main(argv=None) -> int:
             print(str(build_ir(args.ir, output_path=args.output)))
             return 0
         if args.command == "build":
-            result = build_source(args.source, output_path=args.output, target=args.target, parser=source_parser)
+            result = build_source(
+                args.source,
+                output_path=args.output,
+                target=args.target,
+                parser=source_parser,
+                progress=_progress,
+            )
             print(str(result.python_path))
             return 0
         if args.command == "run":
-            result = run_source(args.source, parser=source_parser, output_path=args.output)
+            result = run_source(args.source, parser=source_parser, output_path=args.output, progress=_progress)
             return result.returncode
         parser.print_help()
         return 1
@@ -170,6 +176,10 @@ def _print_help(parser: argparse.ArgumentParser, topic) -> int:
 def _write_or_print(content: str, output_path) -> None:
     if output_path is None:
         print(content, end="")
+
+
+def _progress(message: str) -> None:
+    print(f"[fable] {message}", file=sys.stderr)
 
 
 if __name__ == "__main__":

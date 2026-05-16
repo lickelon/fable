@@ -2,7 +2,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
+from typing import Callable, List, Optional
 
 from fable.backend.python_generator import generate_python
 from fable.ir.schema import Program
@@ -31,15 +31,22 @@ class CompilerError(Exception):
     pass
 
 
+ProgressReporter = Callable[[str], None]
+
+
 def parse_source(source_path: Path, parser: Optional[Parser] = None) -> Program:
     result = parse_with_logs(source_path, parser)
     return result.ir
 
 
-def parse_with_logs(source_path: Path, parser: Optional[Parser] = None):
+def parse_with_logs(source_path: Path, parser: Optional[Parser] = None, progress: Optional[ProgressReporter] = None):
     active_parser = parser or LlmParser()
-    source = Path(source_path).read_text(encoding="utf-8")
+    source_path = Path(source_path)
+    _report(progress, f"소스 읽는 중: {source_path}")
+    source = source_path.read_text(encoding="utf-8")
+    _report(progress, "LLM 파싱 중")
     result = active_parser.parse(source)
+    _report(progress, "IR 검증 중")
     validate_program(result.ir)
     return result
 
@@ -73,14 +80,21 @@ def build_source(
     output_path: Optional[Path] = None,
     target: str = "python",
     parser: Optional[Parser] = None,
+    progress: Optional[ProgressReporter] = None,
 ) -> BuildResult:
     if target != "python":
         raise CompilerError("native target is not implemented yet")
-    result = parse_with_logs(source_path, parser)
+    _report(progress, f"빌드 시작: {source_path}")
+    result = parse_with_logs(source_path, parser, progress=progress)
     python_path = Path(output_path) if output_path is not None else Path("build") / f"{Path(source_path).stem}.py"
     log_path = python_path.with_suffix(".log")
-    _write_text(python_path, generate_python(result.ir))
+    _report(progress, "Python 코드 생성 중")
+    python_code = generate_python(result.ir)
+    _report(progress, f"Python 파일 작성: {python_path}")
+    _write_text(python_path, python_code)
+    _report(progress, f"로그 파일 작성: {log_path}")
     _write_text(log_path, _log_content(result))
+    _report(progress, f"빌드 완료: {python_path}")
     return BuildResult(python_path=python_path, log_path=log_path, logs=result.logs, warnings=result.warnings)
 
 
@@ -99,8 +113,10 @@ def run_source(
     output_path: Optional[Path] = None,
     input_text: Optional[str] = None,
     capture_output: bool = False,
+    progress: Optional[ProgressReporter] = None,
 ) -> RunResult:
-    build = build_source(source_path, output_path=output_path, target="python", parser=parser)
+    build = build_source(source_path, output_path=output_path, target="python", parser=parser, progress=progress)
+    _report(progress, f"실행 시작: {build.python_path}")
     completed = subprocess.run(
         [sys.executable, str(build.python_path)],
         input=input_text,
@@ -109,6 +125,10 @@ def run_source(
         stderr=subprocess.PIPE if capture_output else None,
         text=True,
     )
+    if completed.returncode == 0:
+        _report(progress, "실행 완료")
+    else:
+        _report(progress, f"실행 실패: exit code {completed.returncode}")
     return RunResult(
         build=build,
         returncode=completed.returncode,
@@ -121,6 +141,11 @@ def _write_text(path: Path, content: str) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+
+
+def _report(progress: Optional[ProgressReporter], message: str) -> None:
+    if progress is not None:
+        progress(message)
 
 
 def _default_ir_output_path(ir_path: Path) -> Path:
