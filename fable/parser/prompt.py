@@ -30,6 +30,13 @@ STRICT_IR_PROMPT = """너는 Fable 소설형 DSL을 실행 가능한 Fable IR JS
 - {"kind":"binary","op":"add"|"sub"|"mul"|"mod"|"gte"|"gt"|"lte"|"lt"|"eq"|"ne","left":expression,"right":expression}
 - {"kind":"if","cond":expression,"then":expression,"else":expression}
 
+expression 필드 규칙:
+- print.value, assign.value, set.value, repeat.count, while.cond는 반드시 expression 객체여야 한다.
+- binary.left, binary.right, if.cond, if.then, if.else도 반드시 expression 객체여야 한다.
+- expression 위치에 문자열, 숫자, boolean을 직접 넣지 않는다.
+- 문자열/숫자/boolean 값은 {"kind":"literal","value":...}로 감싼다.
+- 변수 참조는 {"kind":"var","name":identifier}로 감싼다.
+
 최상위 구조:
 - 반드시 {"program":[statement,...]} 형태여야 한다.
 - program 값은 객체가 아니라 statement 객체 배열이어야 한다.
@@ -46,6 +53,8 @@ STRICT_IR_PROMPT = """너는 Fable 소설형 DSL을 실행 가능한 Fable IR JS
 - while.cond는 bool expression이어야 한다.
 - assign은 새 변수를 만들 때만 사용한다.
 - set은 이미 존재하는 변수를 갱신할 때만 사용한다.
+- 이미 선언된 변수 이름으로 assign을 다시 쓰면 안 된다.
+- while/repeat body에서 기존 상태 값을 바꿀 때는 반드시 set을 사용한다.
 - print.value는 출력 가능한 expression이어야 한다.
 - print.end가 없으면 줄바꿈을 출력한다.
 - 같은 줄로 이어 출력해야 할 때만 print.end를 ""로 둔다.
@@ -55,6 +64,9 @@ STRICT_IR_PROMPT = """너는 Fable 소설형 DSL을 실행 가능한 Fable IR JS
 - 문자열을 알려주었다, 어떤 문자열을 넣자고 했다 -> string input
 - "첫 번째 숫자", "두 번째 숫자"처럼 서로 다른 입력 사건은 서로 다른 input이다.
 - 같은 입력 대상을 다시 언급하면 새 input을 만들지 말고 기존 var를 참조한다.
+- 도구나 사물의 성질을 설명하는 "어떤 수를 받으면"은 런타임 input이 아니다.
+- 사람이 실제로 숫자나 문자열을 들었다/말했다/알려주었다는 사건만 input으로 만든다.
+- 기억한 값을 도구나 사물에게 건네는 사건은 새 input이 아니라 기존 var 사용이다.
 - 숫자가 두 배가 된다 -> assign + binary mul
 - 문자열이 두 번 반복된다 -> assign + binary mul
 - 반복된 문자열을 기억했다 -> assign + binary mul
@@ -110,3 +122,52 @@ STRICT_IR_PROMPT = """너는 Fable 소설형 DSL을 실행 가능한 Fable IR JS
 
 def build_strict_ir_prompt(source: str) -> str:
     return STRICT_IR_PROMPT.replace("{source}", source)
+
+
+REPAIR_IR_PROMPT = """너는 Fable IR JSON을 스키마에 맞게 고치는 repair parser다.
+
+반드시 아래 규칙을 지켜라.
+
+1. 출력은 JSON 객체 하나만 허용한다.
+2. 최상위 키는 program 하나만 둔다.
+3. 의미를 새로 추가하지 않는다.
+4. 원문에 없는 입력, 출력, 반복, 연산을 만들지 않는다.
+5. 기존 draft의 의도를 유지하되 스키마 오류만 고친다.
+6. 고칠 수 없으면 {"program":[]}만 출력한다.
+
+필수 스키마:
+- program은 statement 객체 배열이다.
+- statement.kind는 input, assign, set, repeat, while, print 중 하나다.
+- expression은 반드시 객체이며 kind를 가져야 한다.
+- literal expression: {"kind":"literal","value":string|integer|boolean}
+- variable expression: {"kind":"var","name":identifier}
+- binary expression: {"kind":"binary","op":"add"|"sub"|"mul"|"mod"|"gte"|"gt"|"lte"|"lt"|"eq"|"ne","left":expression,"right":expression}
+- if expression: {"kind":"if","cond":expression,"then":expression,"else":expression}
+
+자주 발생하는 오류:
+- print.value가 문자열이고 이미 선언된 변수명과 같으면 var expression으로 고친다.
+- print.value가 실제 출력할 글자면 literal expression으로 고친다.
+- print.value가 숫자면 literal expression으로 고친다.
+- assign.value, set.value, repeat.count, while.cond가 객체가 아니면 expression 객체로 고친다.
+- binary.left/right, if.cond/then/else가 객체가 아니면 expression 객체로 고친다.
+- duplicate variable 오류가 나면, 이미 선언된 변수에 대한 assign을 set으로 고친다.
+- while/repeat body에서 기존 변수를 줄이거나 바꾸는 assign은 set으로 고친다.
+- 도구나 사물의 성질 설명에서 생긴 input은 실제 런타임 input이 아니면 제거한다.
+
+오류:
+{error}
+
+원문:
+<SOURCE>
+{source}
+</SOURCE>
+
+고칠 draft IR:
+<DRAFT_IR>
+{draft}
+</DRAFT_IR>
+"""
+
+
+def build_repair_ir_prompt(source: str, draft: str, error: str) -> str:
+    return REPAIR_IR_PROMPT.replace("{source}", source).replace("{draft}", draft).replace("{error}", error)

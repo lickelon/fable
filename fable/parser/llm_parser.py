@@ -1,13 +1,15 @@
+import copy
 import json
 import os
 import urllib.error
 import urllib.request
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from fable.config import DEFAULT_MAX_NEW_TOKENS, resolve_default_model
 from fable.ir.schema import Program
+from fable.ir.validator import ValidationError, validate_program
 from fable.parser.base import ParseResult, Parser
-from fable.parser.prompt import build_strict_ir_prompt
+from fable.parser.prompt import build_repair_ir_prompt, build_strict_ir_prompt
 
 
 class LlmParserError(Exception):
@@ -144,13 +146,14 @@ class LlmParser(Parser):
         prompt = build_strict_ir_prompt(source)
         response = self.client.generate(self.model, prompt, self._options())
         data = _load_json_object(response)
-        program = Program.from_dict(data)
-        warnings = []
+        program, repair_warnings, repair_logs = self._program_from_data(source, data)
+        warnings = [*repair_warnings]
         if source.strip() and not program.statements:
             warnings.append("llm:non-empty-source -> empty IR")
+        logs = [f"llm:{self.provider}:{self.model} -> IR", *repair_logs]
         return ParseResult(
             ir=program,
-            logs=[f"llm:{self.provider}:{self.model} -> IR"],
+            logs=logs,
             warnings=warnings,
         )
 
@@ -162,6 +165,35 @@ class LlmParser(Parser):
         if self.seed is not None:
             options["seed"] = self.seed
         return options
+
+    def _program_from_data(self, source: str, data: Dict[str, Any]) -> Tuple[Program, List[str], List[str]]:
+        try:
+            return _validated_program(data), [], []
+        except (ValueError, ValidationError) as exc:
+            draft = json.dumps(data, ensure_ascii=False, indent=2)
+            repair_prompt = build_repair_ir_prompt(source, draft, str(exc))
+            response = self.client.generate(self.model, repair_prompt, self._options())
+            try:
+                repaired_data = _load_json_object(response)
+                return _validated_program(repaired_data), [f"llm:repaired-invalid-ir -> {exc}"], [
+                    f"llm:{self.provider}:{self.model} -> repaired IR"
+                ]
+            except (ValueError, ValidationError, LlmParserError) as repair_exc:
+                normalized_data = _normalize_duplicate_assigns(repaired_data) if "repaired_data" in locals() else data
+                if normalized_data != data:
+                    try:
+                        return _validated_program(normalized_data), [
+                            f"llm:repaired-invalid-ir -> {exc}",
+                            f"ir:normalized-invalid-repair -> {repair_exc}",
+                        ], [
+                            f"llm:{self.provider}:{self.model} -> repair draft",
+                            "ir:schema-normalizer -> repaired IR",
+                        ]
+                    except (ValueError, ValidationError):
+                        pass
+                raise LlmParserError(
+                    f"LLM returned invalid IR: {exc}; repair failed: {repair_exc}. draft IR: {draft}"
+                ) from repair_exc
 
 
 def _load_json_object(value: str) -> Dict[str, Any]:
@@ -180,6 +212,43 @@ def _load_json_object(value: str) -> Dict[str, Any]:
     if not isinstance(data, dict):
         raise LlmParserError("LLM JSON output must be an object")
     return data
+
+
+def _validated_program(data: Dict[str, Any]) -> Program:
+    program = Program.from_dict(data)
+    validate_program(program)
+    return program
+
+
+def _normalize_duplicate_assigns(data: Dict[str, Any]) -> Dict[str, Any]:
+    normalized = copy.deepcopy(data)
+    statements = normalized.get("program")
+    if isinstance(statements, list):
+        _normalize_statement_list(statements, {})
+    return normalized
+
+
+def _normalize_statement_list(statements: List[Any], symbols: Dict[str, bool]) -> None:
+    for statement in statements:
+        if not isinstance(statement, dict):
+            continue
+        kind = statement.get("kind")
+        name = statement.get("name")
+        if kind == "input":
+            if isinstance(name, str) and name not in symbols:
+                symbols[name] = True
+            continue
+        if kind == "assign":
+            if isinstance(name, str):
+                if name in symbols:
+                    statement["kind"] = "set"
+                else:
+                    symbols[name] = True
+            continue
+        if kind in {"while", "repeat"}:
+            body = statement.get("body")
+            if isinstance(body, list):
+                _normalize_statement_list(body, symbols.copy())
 
 
 def _load_causal_lm(AutoModelForCausalLM: Any, model: str, local_files_only: bool, torch: Any) -> Any:

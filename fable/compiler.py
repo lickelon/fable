@@ -46,6 +46,8 @@ def parse_with_logs(source_path: Path, parser: Optional[Parser] = None, progress
     source = source_path.read_text(encoding="utf-8")
     _report(progress, "LLM 파싱 중")
     result = active_parser.parse(source)
+    if any("invalid-ir" in warning or "normalized-invalid" in warning for warning in result.warnings):
+        _report(progress, "IR 보정 완료")
     _report(progress, "IR 검증 중")
     validate_program(result.ir)
     return result
